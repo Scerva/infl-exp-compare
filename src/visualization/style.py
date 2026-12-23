@@ -35,17 +35,6 @@ CATEGORICAL_PALETTE = [
     "#B06B62",   # 8 lighter red
 ]
 
-# Fixed source-family -> color assignment, used everywhere a family is plotted.
-FAMILY_COLORS = {
-    "market": CATEGORICAL_PALETTE[0],
-    "model": CATEGORICAL_PALETTE[1],
-    "household": CATEGORICAL_PALETTE[2],
-    "professional": CATEGORICAL_PALETTE[3],
-    "business": CATEGORICAL_PALETTE[4],
-    "survey_generic": CATEGORICAL_PALETTE[5],
-    "horizon_generic": CATEGORICAL_PALETTE[6],
-    "communications": CATEGORICAL_PALETTE[7],
-}
 
 TEXT_PRIMARY = "#000000"
 TEXT_SECONDARY = "#4A4D50"

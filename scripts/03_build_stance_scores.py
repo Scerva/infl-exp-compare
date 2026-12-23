@@ -24,7 +24,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.text.clean import normalize_text
-from src.text.expectation_mentions import find_mentions_in_sentences, summarize_mentions
+from src.text.expectation_mentions import find_mentions_in_sentences
 from src.text.relevance import DEFAULT_RELEVANCE_THRESHOLD, score_document
 from src.text.sentence_split import split_sentences
 from src.text.stance import score_document_stance
@@ -47,7 +47,7 @@ DOCUMENT_COLUMNS = [
 ]
 
 
-def _process_document(doc_id: str, doc_type: str, text: str) -> dict:
+def _process_document(text: str) -> tuple:
     normalized = normalize_text(text or "")
     sentences = split_sentences(normalized)
 
@@ -88,7 +88,7 @@ def main() -> int:
     n_excluded = 0
 
     for _, doc in raw_docs.iterrows():
-        scores, sentences, doc_rel = _process_document(doc["document_id"], doc["document_type"], doc.get("clean_text", ""))
+        scores, sentences, doc_rel = _process_document(doc.get("clean_text", ""))
         if scores["monetary_policy_relevance"] < DEFAULT_RELEVANCE_THRESHOLD:
             n_excluded += 1
 

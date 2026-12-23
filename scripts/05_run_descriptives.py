@@ -149,7 +149,7 @@ def figure2_standardized_expectations(series_dict: dict[str, pd.DataFrame]) -> N
     for label, df in series_dict.items():
         freq = "daily" if "mkt" in label else ("quarterly" if ("SPF" in label or "Livingston" in label) else "monthly")
         t = transform_series(df, "date", "value", freq)
-        standardized[label] = t[["date", f"value_zscore"]].rename(columns={"value_zscore": "value"})
+        standardized[label] = t[["date", "value_zscore"]].rename(columns={"value_zscore": "value"})
     families = {
         "5y Breakeven (mkt)": "market", "10y Breakeven (mkt)": "market", "5y5y Fwd (mkt)": "market",
         "Cleveland Fed 10y (model)": "model", "ATSIX 10y (model)": "model",

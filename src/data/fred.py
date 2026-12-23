@@ -30,7 +30,6 @@ logger = get_logger(__name__)
 
 FRED_API_HOST = "https://api.stlouisfed.org"
 FRED_OBS_ENDPOINT = f"{FRED_API_HOST}/fred/series/observations"
-FRED_SERIES_ENDPOINT = f"{FRED_API_HOST}/fred/series"
 
 
 def _api_key() -> str:
@@ -132,16 +131,3 @@ def get_fred_series(
         "cache" if resp.from_cache else "downloaded",
     )
     return df[["series_id", "date", "value", "realtime_start", "realtime_end"]]
-
-
-def get_fred_series_multi(series_ids: list[str], **kwargs) -> pd.DataFrame:
-    """Fetch several FRED series and stack them long-format."""
-    frames = []
-    for sid in series_ids:
-        try:
-            frames.append(get_fred_series(sid, **kwargs))
-        except FetchError as exc:
-            logger.error("Skipping %s: %s", sid, exc)
-    if not frames:
-        raise FetchError(f"All requested FRED series failed: {series_ids}")
-    return pd.concat(frames, ignore_index=True)

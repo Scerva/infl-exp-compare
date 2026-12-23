@@ -61,6 +61,7 @@ def build_summary_matrix(
     incremental_r2_df: pd.DataFrame | None = None,
     permutation_df: pd.DataFrame | None = None,
     mention_counts: pd.Series | None = None,
+    total_mentions: int | None = None,
     event_study_df: pd.DataFrame | None = None,
     robustness_pass_rates: pd.Series | None = None,
 ) -> pd.DataFrame:
@@ -69,8 +70,6 @@ def build_summary_matrix(
     NaN in that column rather than failing -- callers can build this up
     incrementally as later stages (event studies, robustness) complete.
     """
-    measures_meta = {m.measure_id: m for m in PRIMARY_MEASURES}
-
     base = univariate_df[["measure_id", "display_name", "source_family", "horizon_bucket", "n_obs", "coef", "t", "pvalue", "oos_r2"]].copy()
     base = base.rename(columns={"coef": "univariate_beta", "t": "univariate_t", "pvalue": "univariate_pvalue", "n_obs": "N"})
 
@@ -99,10 +98,12 @@ def build_summary_matrix(
         # display_name string match: a "TIPS / Breakevens" mention in
         # text doesn't distinguish which of T5YIE/T10YIE/T5YIFR was
         # meant, so several measure_ids legitimately share one mention
-        # count).
+        # count). For the same reason the share needs total_mentions, the
+        # number of distinct mentions: summing mention_counts would count
+        # shared ones several times.
         base["mention_count"] = base["measure_id"].map(mention_counts).fillna(0)
-        total_mentions = mention_counts.sum() if mention_counts.sum() > 0 else np.nan
-        base["mention_share"] = base["mention_count"] / total_mentions
+        total = total_mentions if total_mentions is not None else mention_counts.sum()
+        base["mention_share"] = base["mention_count"] / total if total > 0 else np.nan
     else:
         base["mention_count"] = np.nan
         base["mention_share"] = np.nan
@@ -125,7 +126,11 @@ def build_summary_matrix(
     # NOT a claimed "overall importance" weight -- purely a sort key to
     # surface convergence, with every underlying column still reported.
     rank_cols = ["univariate_t", "incremental_oos_r2", "permutation_importance_mean", "mention_share", "event_response_max_abs_t"]
-    pct_ranks = base[rank_cols].abs().rank(pct=True)
+    # Only the t-stat is ranked by magnitude. A negative incremental R^2 or
+    # permutation importance means the measure made predictions worse, so
+    # those keep their sign.
+    evidence = base[rank_cols].assign(univariate_t=base["univariate_t"].abs())
+    pct_ranks = evidence.rank(pct=True)
     base["convergence_rank_score"] = pct_ranks.mean(axis=1, skipna=True)
 
     return base.sort_values("convergence_rank_score", ascending=False).reset_index(drop=True)

@@ -20,7 +20,7 @@ de-anchoring in either a hawkish "we must act" framing or a more neutral
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from src.text.stance import score_document_stance
 
@@ -142,28 +142,3 @@ def find_mentions_in_sentences(sentences: list[str], context_window: int = 2) ->
                     )
                 )
     return mentions
-
-
-@dataclass
-class DocumentMentionSummary:
-    n_mentions: int
-    n_relevant_sentences: int
-    mention_share_of_relevant: float
-    mentions_by_family: dict[str, int] = field(default_factory=dict)
-    mentions_by_measure: dict[str, int] = field(default_factory=dict)
-
-
-def summarize_mentions(mentions: list[Mention], n_relevant_sentences: int) -> DocumentMentionSummary:
-    by_family: dict[str, int] = {}
-    by_measure: dict[str, int] = {}
-    for m in mentions:
-        by_family[m.measure_family] = by_family.get(m.measure_family, 0) + 1
-        by_measure[m.specific_measure] = by_measure.get(m.specific_measure, 0) + 1
-    share = len(mentions) / n_relevant_sentences if n_relevant_sentences > 0 else 0.0
-    return DocumentMentionSummary(
-        n_mentions=len(mentions),
-        n_relevant_sentences=n_relevant_sentences,
-        mention_share_of_relevant=share,
-        mentions_by_family=by_family,
-        mentions_by_measure=by_measure,
-    )

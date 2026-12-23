@@ -21,7 +21,7 @@ inconsistent specifications.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -55,10 +55,6 @@ def build_regression_sample(
     return sample.sort_values("event_date").reset_index(drop=True)
 
 
-def _clean_fe_name(col: str) -> str:
-    return "Q(" + repr(col) + ")"
-
-
 def _build_formula(dv_col: str, regressor_cols: list[str], control_cols: list[str],
                     speaker_fe: bool, doctype_fe: bool, year_fe: bool) -> str:
     terms = list(regressor_cols) + list(control_cols)
@@ -83,7 +79,6 @@ class ModelResult:
     sample_start: pd.Timestamp
     sample_end: pd.Timestamp
     oos_r2: float = np.nan
-    raw_result: object = field(default=None, repr=False)
 
     def coef_row(self, term: str) -> pd.Series | None:
         matches = self.coefs[self.coefs["term"] == term]
@@ -204,7 +199,6 @@ def fit_baseline_model(
         sample_start=df["event_date"].min(),
         sample_end=df["event_date"].max(),
         oos_r2=oos,
-        raw_result=result,
     )
 
 

@@ -29,11 +29,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 
-from src.text.relevance import TOPIC_PATTERNS, score_sentence
+from src.text.relevance import score_sentence
 
 # --- Phrase dictionaries -----------------------------------------------
 # Multi-word phrases and regex fragments, not single loaded words like
@@ -113,8 +112,6 @@ _FORWARD_LOOKING_RE = re.compile(
     r"we (?:will|would)|the committee will)\b",
     re.IGNORECASE,
 )
-
-N_TOPICS = len(TOPIC_PATTERNS)
 
 
 def _is_negated(sentence: str, match_start: int) -> bool:

@@ -18,7 +18,7 @@ def test_process_document_hawkish_text():
         "Inflation remains elevated and upside risks to inflation persist. "
         "The Michigan survey showed longer-term inflation expectations ticked up."
     )
-    scores, sentences, doc_rel = stage3._process_document("test1", "speech", text)
+    scores, sentences, doc_rel = stage3._process_document(text)
     assert scores["stance_score"] > 0
     assert scores["hawk_score"] > 0
     assert scores["monetary_policy_relevance"] > 0
@@ -27,13 +27,13 @@ def test_process_document_hawkish_text():
 
 
 def test_process_document_empty_text():
-    scores, sentences, doc_rel = stage3._process_document("test2", "speech", "")
+    scores, sentences, doc_rel = stage3._process_document("")
     assert sentences == []
     assert scores["monetary_policy_relevance"] == 0.0
     assert scores["stance_score"] == 0.0
 
 
 def test_process_document_none_text():
-    scores, sentences, doc_rel = stage3._process_document("test3", "speech", None)
+    scores, sentences, doc_rel = stage3._process_document(None)
     assert sentences == []
     assert scores["n_sentences"] == 0

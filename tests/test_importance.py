@@ -77,3 +77,30 @@ def test_build_summary_matrix_incorporates_mention_counts():
     out = build_summary_matrix(univariate, mention_counts=mentions)
     assert out.iloc[0]["mention_count"] == 25
     assert out.iloc[0]["mention_share"] == 1.0
+
+
+def _two_measures():
+    return pd.DataFrame(
+        {
+            "measure_id": ["HURTS", "HELPS"],
+            "display_name": ["Hurts", "Helps"],
+            "source_family": ["market", "market"],
+            "horizon_bucket": ["long", "long"],
+            "n_obs": [100, 100],
+            "coef": [0.01, 0.01],
+            "t": [1.0, 1.0],
+            "pvalue": [0.3, 0.3],
+            "oos_r2": [-0.1, -0.1],
+        }
+    )
+
+
+def test_convergence_score_does_not_reward_worse_predictions():
+    incremental = pd.DataFrame({"removed": ["HURTS", "HELPS"], "incremental_oos_r2": [-0.05, 0.001]})
+    out = build_summary_matrix(_two_measures(), incremental_r2_df=incremental)
+    assert out.iloc[0]["measure_id"] == "HELPS"
+
+
+def test_mention_share_uses_distinct_total_when_measures_share_mentions():
+    out = build_summary_matrix(_two_measures(), mention_counts=pd.Series({"HURTS": 30, "HELPS": 30}), total_mentions=40)
+    assert (out["mention_share"] == 0.75).all()

@@ -1,4 +1,4 @@
-from src.text.sentence_split import split_paragraphs_to_sentences, split_sentences
+from src.text.sentence_split import split_sentences
 
 
 def test_split_on_simple_sentence_boundary():
@@ -37,13 +37,3 @@ def test_single_sentence_no_trailing_split():
 def test_empty_input_returns_empty_list():
     assert split_sentences("") == []
     assert split_sentences("   ") == []
-
-
-def test_split_paragraphs_to_sentences_indexes_correctly():
-    paragraphs = ["First sentence. Second sentence.", "Only one here."]
-    out = split_paragraphs_to_sentences(paragraphs)
-    assert out == [
-        (0, 0, "First sentence."),
-        (0, 1, "Second sentence."),
-        (1, 0, "Only one here."),
-    ]

@@ -53,12 +53,3 @@ def split_sentences(text: str) -> list[str]:
         if s:
             sentences.append(s)
     return sentences
-
-
-def split_paragraphs_to_sentences(paragraphs: list[str]) -> list[tuple[int, int, str]]:
-    """Split a list of paragraphs into (paragraph_index, sentence_index_within_paragraph, sentence)."""
-    out = []
-    for p_idx, para in enumerate(paragraphs):
-        for s_idx, sent in enumerate(split_sentences(para)):
-            out.append((p_idx, s_idx, sent))
-    return out

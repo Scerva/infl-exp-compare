@@ -47,7 +47,3 @@ def get_source(series_id: str, path: Path = SOURCES_YAML) -> SourceDef:
 
 def sources_by_provider(provider: str, path: Path = SOURCES_YAML) -> list[SourceDef]:
     return [s for s in load_source_catalog(path) if s.provider == provider]
-
-
-def sources_by_family(source_family: str, path: Path = SOURCES_YAML) -> list[SourceDef]:
-    return [s for s in load_source_catalog(path) if s.source_family == source_family]

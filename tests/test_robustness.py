@@ -61,3 +61,14 @@ def test_run_robustness_checks_skips_measure_with_insufficient_data():
     measures = [MeasureRegistryEntry("SPARSE", "Sparse", "market", "near", "x_zscore", "x_value_change_zscore")]
     out = run_robustness_checks(panel, measures, control_cols=["control_value"], min_obs=100)
     assert out.empty
+
+
+def test_pass_rate_ignores_newey_west():
+    df = pd.DataFrame(
+        {
+            "measure_id": ["X"] * 3,
+            "variant": ["baseline_full_sample", "pre_2020", "newey_west_se"],
+            "same_sign_as_baseline": [True, False, True],
+        }
+    )
+    assert summarize_robustness_pass_rates(df)["X"] == 0.0

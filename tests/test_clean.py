@@ -1,4 +1,4 @@
-from src.text.clean import normalize_text, remove_boilerplate_lines
+from src.text.clean import normalize_text
 
 
 def test_normalize_text_collapses_whitespace():
@@ -23,10 +23,3 @@ def test_normalize_text_is_idempotent():
     once = normalize_text(text)
     twice = normalize_text(once)
     assert once == twice
-
-
-def test_remove_boilerplate_lines_drops_short_lines():
-    out = remove_boilerplate_lines("real content line\n\nx\nanother real line", min_len=3)
-    assert "x" not in out.split("\n")
-    assert "real content line" in out
-    assert "another real line" in out

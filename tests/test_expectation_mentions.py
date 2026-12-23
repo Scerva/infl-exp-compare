@@ -1,4 +1,4 @@
-from src.text.expectation_mentions import find_mentions_in_sentences, summarize_mentions
+from src.text.expectation_mentions import find_mentions_in_sentences
 
 
 def test_finds_michigan_survey_mention():
@@ -75,23 +75,3 @@ def test_context_window_size_one():
     sentences = ["A.", "The SPF reported higher forecasts.", "B.", "C."]
     mentions = find_mentions_in_sentences(sentences, context_window=1)
     assert mentions[0].context == "A. The SPF reported higher forecasts. B."
-
-
-def test_summarize_mentions_counts_by_family_and_measure():
-    sentences = [
-        "The Michigan survey rose.",
-        "TIPS breakevens fell.",
-        "The Michigan survey remains a key indicator.",
-    ]
-    mentions = find_mentions_in_sentences(sentences)
-    summary = summarize_mentions(mentions, n_relevant_sentences=3)
-    assert summary.n_mentions == 3
-    assert summary.mentions_by_measure["Michigan Survey"] == 2
-    assert summary.mentions_by_family["household"] == 2
-    assert summary.mentions_by_family["market"] == 1
-    assert summary.mention_share_of_relevant == 1.0
-
-
-def test_summarize_mentions_zero_relevant_sentences_no_division_error():
-    summary = summarize_mentions([], n_relevant_sentences=0)
-    assert summary.mention_share_of_relevant == 0.0

@@ -26,7 +26,6 @@ it over everything.
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Optional
 
 from src.utils.logging import get_logger
 

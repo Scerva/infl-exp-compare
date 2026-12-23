@@ -20,7 +20,6 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -57,12 +56,14 @@ MEASURE_ID_TO_MENTION_LABELS = {
 }
 
 
-def _mention_counts_by_measure_id(mentions_df: pd.DataFrame) -> pd.Series:
+def _mention_counts_by_measure_id(mentions_df: pd.DataFrame) -> tuple[pd.Series, int]:
+    """Mentions per measure_id, and the number of distinct mentions behind them."""
     raw_counts = mentions_df["specific_measure"].value_counts()
     out = {}
     for measure_id, labels in MEASURE_ID_TO_MENTION_LABELS.items():
         out[measure_id] = sum(raw_counts.get(label, 0) for label in labels)
-    return pd.Series(out)
+    labels = {label for group in MEASURE_ID_TO_MENTION_LABELS.values() for label in group}
+    return pd.Series(out), int(raw_counts.reindex(list(labels)).sum())
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -98,7 +99,7 @@ def table4_univariate(panel: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def table5_multivariate(panel: pd.DataFrame, measures: list) -> tuple[pd.DataFrame, dict]:
+def table5_multivariate(panel: pd.DataFrame, measures: list) -> pd.DataFrame:
     sample = build_regression_sample(panel, dv_col=DV_COL, extra_required_cols=MACRO_CONTROL_COLUMNS)
     reg_cols = [m.level_zscore_col for m in measures]
     sub = sample.dropna(subset=reg_cols + MACRO_CONTROL_COLUMNS)
@@ -111,7 +112,7 @@ def table5_multivariate(panel: pd.DataFrame, measures: list) -> tuple[pd.DataFra
             rows.append({"method": method, "term": term, "coef": coef, "mean_oos_r2": r.mean_oos_r2, "n_obs": r.n_obs})
     out = pd.DataFrame(rows)
     out.to_csv(TABLES_DIR / "table5_multivariate_models.csv", index=False)
-    return out, results
+    return out
 
 
 def table6_source_family(panel: pd.DataFrame, measures: list) -> pd.DataFrame:
@@ -186,17 +187,17 @@ def table7_importance(panel: pd.DataFrame, univariate_df: pd.DataFrame, measures
     perm = compute_permutation_importance(sub, DV_COL, reg_cols, n_repeats=15)
 
     mentions_path = PROCESSED_DIR / "expectation_mentions.parquet"
-    mention_counts = None
+    mention_counts, total_mentions = None, None
     if mentions_path.exists():
         mdf = pd.read_parquet(mentions_path)
-        mention_counts = _mention_counts_by_measure_id(mdf)
+        mention_counts, total_mentions = _mention_counts_by_measure_id(mdf)
 
     event_path = TABLES_DIR / "_event_study_raw.csv"
     event_df = pd.read_csv(event_path) if event_path.exists() else None
 
     summary = build_summary_matrix(
         univariate_df, incremental_r2_df=loo, permutation_df=perm,
-        mention_counts=mention_counts, event_study_df=event_df,
+        mention_counts=mention_counts, total_mentions=total_mentions, event_study_df=event_df,
     )
     summary.to_csv(TABLES_DIR / "table7_importance_ranking.csv", index=False)
     logger.info("Table 7 (importance ranking) top 5:\n%s", summary.head(5)[["measure_id", "display_name", "convergence_rank_score"]].to_string())
@@ -313,7 +314,7 @@ def main() -> int:
     univariate_df = table4_univariate(panel)
     figure5_coefficients(univariate_df)
 
-    _, mv_results = table5_multivariate(panel, measures)
+    table5_multivariate(panel, measures)
 
     table6_source_family(panel, measures)
 

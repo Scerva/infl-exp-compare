@@ -85,23 +85,3 @@ def transform_series(
         out[f"{value_col}_dev_from_target"] = v - target_anchor
 
     return out
-
-
-def compute_slope(df: pd.DataFrame, short_col: str, long_col: str, slope_name: str) -> pd.DataFrame:
-    """Forward-vs-spot / term-structure slope: long-horizon minus
-    short-horizon expectation (spec section 3A/3G, e.g. 10y-1y, 5y-1y).
-    """
-    out = df.copy()
-    out[slope_name] = out[long_col] - out[short_col]
-    return out
-
-
-def anchoring_gap(df: pd.DataFrame, value_col: str, target_anchor: float, out_col: Optional[str] = None) -> pd.DataFrame:
-    """abs(long_run_expectation - target_consistent_level) (spec section 10).
-    Kept separate from dev_from_target (which is signed) since "how far
-    from anchored" is naturally an absolute-value question.
-    """
-    out = df.copy()
-    out_col = out_col or f"{value_col}_anchoring_gap"
-    out[out_col] = (out[value_col] - target_anchor).abs()
-    return out

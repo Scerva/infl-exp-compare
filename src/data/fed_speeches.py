@@ -211,7 +211,6 @@ def _parse_modern_speech_body(html: str) -> tuple[list[str], list[str]]:
         raise FetchError("Could not find speech body container on modern speech page.")
     body_div = body_divs[0]
 
-    hr = body_div.find("hr")
     paragraphs, footnotes = [], []
     in_footnotes = False
     for el in body_div.find_all(["p", "hr"], recursive=True):
@@ -234,7 +233,6 @@ def _parse_legacy_speech_body(html: str) -> tuple[list[str], list[str]]:
     if body_td is None:
         raise FetchError("Could not find body <td> on legacy speech page.")
 
-    hr = body_td.find("hr")
     paragraphs, footnotes = [], []
     in_footnotes = False
     for el in body_td.find_all(["p", "hr"], recursive=True):

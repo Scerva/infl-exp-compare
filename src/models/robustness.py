@@ -139,7 +139,8 @@ def run_robustness_checks(
 def summarize_robustness_pass_rates(robustness_df: pd.DataFrame) -> pd.Series:
     """Share of non-baseline variants where the coefficient sign matched
     the full-sample baseline, per measure -- the robustness_pass_rate
-    column spec section 22's summary matrix asks for.
+    column spec section 22's summary matrix asks for. Newey-West is left
+    out: it only changes standard errors, so its sign always matches.
     """
-    non_baseline = robustness_df[robustness_df["variant"] != "baseline_full_sample"]
+    non_baseline = robustness_df[~robustness_df["variant"].isin(["baseline_full_sample", "newey_west_se"])]
     return non_baseline.groupby("measure_id")["same_sign_as_baseline"].mean()

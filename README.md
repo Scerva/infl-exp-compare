@@ -9,6 +9,8 @@ associated with subsequent changes in Fed communication.
 **This project makes predictive-association claims, never causal claims.** See
 [Limitations and identification caveats](#limitations-and-identification-caveats).
 
+Results at a glance: <https://scerva.github.io/infl-exp-compare/> (source in `docs/`).
+
 ## Quick start
 
 ```bash
@@ -25,6 +27,7 @@ python scripts/05_run_descriptives.py            # ~10 sec
 python scripts/06_run_models.py                  # ~30 sec
 python scripts/07_run_robustness.py              # ~10 sec
 python scripts/08_export_paper_outputs.py        # ~5 sec
+python scripts/09_build_site_data.py             # ~5 sec (data for the landing page)
 ```
 
 Every stage writes to `data/processed/*.parquet` and `output/{tables,figures,
@@ -76,10 +79,10 @@ src/visualization/           style.py (shared palette/style), expectations.py,
                               stance.py.
 src/utils/                   cache.py, dates.py, logging.py, config.py,
                               xlsx_repair.py.
-scripts/                     01-08, run in order; see Quick start.
+scripts/                     01-09, run in order; see Quick start.
 data/{raw,processed,annotation}/
 output/{tables,figures,regressions,diagnostics}/
-tests/                       181 tests (pytest -m "not network" for offline CI)
+tests/                       173 tests (pytest -m "not network" for offline CI)
 ```
 
 ## Data sources
@@ -144,7 +147,7 @@ docstring for the specific rule and its evidence.
   with a lossy heuristic.
 - **The multivariate 21-measure leave-one-out exercise (Figure 6)** is noisy:
   with 21 highly correlated regressors and a few hundred observations, some
-  measures show a *positive* incremental OOS R^2 (removing them improves
+  measures show a *negative* incremental OOS R^2 (removing them improves
   fit), an overfitting artifact of joint estimation rather than a
   substantive finding. The univariate (Table 4), family-level (Table 6),
   and robustness (Table 8) results are more stable and should be weighted
@@ -201,7 +204,7 @@ labeling is the documented next step to potentially revise that choice.
 
 ```bash
 pytest                          # full suite, includes live network smoke tests
-pytest -m "not network"         # offline unit/synthetic-data tests only (181 tests, ~5s)
+pytest -m "not network"         # offline unit/synthetic-data tests only (173 tests, under a minute)
 ```
 
 Network tests hit real external services (FRED, federalreserve.gov, Philadelphia/
@@ -233,5 +236,5 @@ function. Section 24 of the original spec and the docstrings in
 Every script in `scripts/` is idempotent and cache-aware (`src/utils/cache.py`
 persists raw responses with sha256 + timestamp provenance under `data/raw/`,
 skipped on re-run unless `--force-refresh` is passed where supported). Deleting
-`data/` entirely and re-running `01` through `08` in order reproduces every
+`data/` entirely and re-running `01` through `09` in order reproduces every
 table and figure in `output/` from scratch.

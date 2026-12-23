@@ -26,6 +26,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.models.registry import MEASURES_BY_ID
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -43,7 +44,7 @@ def build_machine_readable_summary() -> pd.DataFrame:
 
     out = importance.copy()
     out["multivariate_beta"] = out["measure_id"].map(
-        lambda mid: next((ols_coefs.get(c) for c in ols_coefs.index if c.startswith(mid + "_") or c == mid), None)
+        lambda mid: ols_coefs.get(MEASURES_BY_ID[mid].level_zscore_col)
     )
 
     cols = [
@@ -97,6 +98,17 @@ def write_research_summary(summary: pd.DataFrame) -> None:
     top_r2 = by_incremental_r2.iloc[0] if not by_incremental_r2.empty else None
     top_mention = by_mentions.iloc[0] if not by_mentions.empty else None
     top_event = by_event.iloc[0] if not by_event.empty else None
+    # Text mentions of breakevens do not say which one, so those measures share a
+    # count and none of them can be singled out as the leader.
+    cited = "n/a"
+    if top_mention is not None:
+        shared = by_mentions[
+            (by_mentions["source_family"] == top_mention["source_family"])
+            & (by_mentions["mention_share"] >= 0.95 * top_mention["mention_share"])
+        ]
+        cited = " / ".join(shared["display_name"])
+    pass_rates = summary["robustness_pass_rate"].dropna()
+    most_robust = " / ".join(summary.loc[pass_rates[pass_rates == pass_rates.max()].index, "display_name"]) or "n/a"
 
     lines = []
     lines.append("# Research Summary: Which Inflation-Expectations Measure Does the Fed Respond to Most?\n")
@@ -119,14 +131,14 @@ def write_research_summary(summary: pd.DataFrame) -> None:
     )
 
     lines.append(
-        f"**2. Which SOURCE FAMILY appears most important?**\n\n"
-        f"Ranked by mean convergence score across member measures:\n\n"
+        "**2. Which SOURCE FAMILY appears most important?**\n\n"
+        "Ranked by mean convergence score across member measures:\n\n"
         + "\n".join(f"- {fam}: {_fmt(score)}" for fam, score in family_group.items()) + "\n"
     )
 
     lines.append(
-        f"**3. Does the Fed respond more strongly to short- or long-horizon expectations?**\n\n"
-        f"Ranked by mean convergence score across horizon buckets:\n\n"
+        "**3. Does the Fed respond more strongly to short- or long-horizon expectations?**\n\n"
+        "Ranked by mean convergence score across horizon buckets:\n\n"
         + "\n".join(f"- {h}: {_fmt(score)}" for h, score in horizon_group.items())
         + (
             "\n\nThe data " + ("support" if horizon_group.index[0] == "long" else "do NOT clearly support")
@@ -152,7 +164,7 @@ def write_research_summary(summary: pd.DataFrame) -> None:
     if top_mention is not None:
         lines.append(
             f"**6. Which measures are most often directly cited?**\n\n"
-            f"**{top_mention['display_name']}** leads by mention share ({_fmt(top_mention['mention_share'])}). "
+            f"**{cited}** leads by mention share ({_fmt(top_mention['mention_share'])}). "
             f"Full ranking in output/figures/figure4_mention_frequency.png and expectation_mentions.parquet.\n"
         )
 
@@ -169,18 +181,18 @@ def write_research_summary(summary: pd.DataFrame) -> None:
         "**8. How much does the conclusion change across monetary-policy regimes?**\n\n"
         "See Table 8's pre_2020 / pandemic_2020_2021 / post_2022_tightening / excluding_pandemic rows "
         "per measure. robustness_pass_rate in the summary table is the share of ALL tested variants "
-        "(regime splits, document-type splits, change-vs-level, alternative inference) whose "
+        "(regime splits, document-type splits, change-vs-level) whose "
         "coefficient sign matched the full-sample baseline.\n"
     )
 
     lines.append("## Explicit distinctions (spec section 32's closing instruction)\n")
     lines.append(
-        f"- **Most frequently mentioned:** {top_mention['display_name'] if top_mention is not None else 'n/a'}\n"
+        f"- **Most frequently mentioned:** {cited}\n"
         f"- **Most predictive (incremental out-of-sample R^2):** {top_r2['display_name'] if top_r2 is not None else 'n/a'}\n"
         f"- **Largest conditional coefficient (|univariate t-stat|):** {top_t['display_name']}\n"
         f"- **Strongest release-event response:** {top_event['display_name'] if top_event is not None else 'n/a'}\n"
         f"- **Most robust across specifications:** "
-        f"{summary.dropna(subset=['robustness_pass_rate']).sort_values('robustness_pass_rate', ascending=False).iloc[0]['display_name'] if summary['robustness_pass_rate'].notna().any() else 'n/a'}\n"
+        f"{most_robust}\n"
     )
     lines.append(
         "\nThese are deliberately NOT collapsed into one another. A measure can be heavily discussed "

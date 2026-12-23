@@ -45,12 +45,3 @@ def normalize_text(text: str) -> str:
     text = re.sub(r"\n[ \t]*\n+", "\n\n", text)
     text = re.sub(r" *\n *", "\n", text)
     return text.strip()
-
-
-def remove_boilerplate_lines(text: str, min_len: int = 3) -> str:
-    """Drop lines that are just whitespace/near-empty artifacts left after
-    paragraph joins; does NOT attempt topic-based filtering (that is the
-    relevance classifier's job, see src/text/relevance.py).
-    """
-    lines = [ln for ln in text.split("\n") if len(ln.strip()) >= min_len]
-    return "\n".join(lines)

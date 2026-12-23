@@ -4,9 +4,7 @@ one-at-a-time univariate coefficient can be misleading when its signal
 is shared with other measures.
 
 Implements OLS-all-together, Ridge, and Elastic Net (time-series-CV-tuned
-alpha), plus the diagnostics section 15 explicitly asks for
-(correlation/VIF/condition number) before trusting any of them. Every
-out-of-sample score uses expanding-window CV (src.models.time_series_cv),
+alpha). Every out-of-sample score uses expanding-window CV (src.models.time_series_cv),
 never a random split.
 
 "Incremental R^2 when a source or family is removed" (section 15's other
@@ -22,49 +20,10 @@ import pandas as pd
 from sklearn.linear_model import ElasticNetCV, LinearRegression, RidgeCV
 from sklearn.preprocessing import StandardScaler
 
-from src.models.registry import MeasureRegistryEntry
 from src.models.time_series_cv import expanding_window_splits, oos_r2
 from src.utils.logging import get_logger
 
 logger = get_logger(__name__)
-
-
-@dataclass
-class MultivariateDiagnostics:
-    correlation_matrix: pd.DataFrame
-    vif: pd.DataFrame
-    condition_number: float
-    n_obs: int
-    n_regressors: int
-
-
-def compute_diagnostics(X: pd.DataFrame) -> MultivariateDiagnostics:
-    """Correlation matrix, VIF per regressor, and the design matrix's
-    condition number -- spec section 15's required multicollinearity
-    checks, run BEFORE trusting any multivariate coefficient.
-    """
-    from statsmodels.stats.outliers_influence import variance_inflation_factor
-
-    X_clean = X.dropna()
-    corr = X_clean.corr()
-
-    vif_rows = []
-    X_with_const = np.column_stack([np.ones(len(X_clean)), X_clean.values])
-    for i, col in enumerate(X_clean.columns):
-        try:
-            vif = variance_inflation_factor(X_with_const, i + 1)
-        except Exception:
-            vif = np.nan
-        vif_rows.append({"regressor": col, "vif": vif})
-    vif_df = pd.DataFrame(vif_rows)
-
-    _, singular_values, _ = np.linalg.svd(X_clean.values - X_clean.values.mean(axis=0))
-    condition_number = float(singular_values.max() / singular_values.min()) if singular_values.min() > 0 else np.inf
-
-    return MultivariateDiagnostics(
-        correlation_matrix=corr, vif=vif_df, condition_number=condition_number,
-        n_obs=len(X_clean), n_regressors=X_clean.shape[1],
-    )
 
 
 def _fit_and_score_expanding(estimator_factory, X: np.ndarray, y: np.ndarray, n_splits: int = 5) -> tuple[list, list]:

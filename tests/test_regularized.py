@@ -1,8 +1,7 @@
 import numpy as np
 import pandas as pd
-import pytest
 
-from src.models.regularized import compute_diagnostics, leave_one_out_incremental_r2, pca_factor_scores, run_multivariate_models
+from src.models.regularized import leave_one_out_incremental_r2, pca_factor_scores, run_multivariate_models
 
 
 def _synthetic_sample(n=300, seed=1):
@@ -13,22 +12,6 @@ def _synthetic_sample(n=300, seed=1):
     c = rng.normal(0, 1, n)  # independent, no signal
     y = 0.1 * a + rng.normal(0, 0.05, n)  # only a matters
     return pd.DataFrame({"event_date": dates, "dv": y, "a_zscore": a, "b_zscore": b, "c_zscore": c})
-
-
-def test_compute_diagnostics_returns_reasonable_condition_number():
-    df = _synthetic_sample()
-    diag = compute_diagnostics(df[["a_zscore", "b_zscore", "c_zscore"]])
-    assert diag.n_obs == len(df)
-    assert diag.condition_number > 1
-    assert set(diag.vif["regressor"]) == {"a_zscore", "b_zscore", "c_zscore"}
-
-
-def test_compute_diagnostics_correlated_regressors_get_higher_vif_than_independent():
-    df = _synthetic_sample()
-    diag = compute_diagnostics(df[["a_zscore", "b_zscore", "c_zscore"]])
-    vif_a = diag.vif.set_index("regressor").loc["a_zscore", "vif"]
-    vif_c = diag.vif.set_index("regressor").loc["c_zscore", "vif"]
-    assert vif_a > vif_c
 
 
 def test_run_multivariate_models_returns_all_three_methods():

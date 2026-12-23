@@ -3,7 +3,6 @@ import matplotlib
 matplotlib.use("Agg")
 
 import pandas as pd
-import pytest
 
 from src.visualization.expectations import plot_correlation_heatmap, plot_series_by_family
 from src.visualization.stance import (

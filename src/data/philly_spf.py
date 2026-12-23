@@ -69,8 +69,6 @@ SPF_VARIABLE_CONFIG = {
     "CPI1YR": {"slug": "cpi-spf", "file_variable": "CPI", "value_col": "CPIB"},
     "PCE1YR": {"slug": "pce", "file_variable": "PCE", "value_col": "PCEB"},
 }
-# Backward-compatible alias used by discover_workbook_url callers/tests.
-VARIABLE_SLUGS = {k: v["slug"] for k, v in SPF_VARIABLE_CONFIG.items()}
 
 _XLSX_HREF_RE_TMPL = r'href="([^"]*{stat}_{var}_Level\.xlsx[^"]*)"'
 

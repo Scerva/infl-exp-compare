@@ -15,7 +15,6 @@ dependencies = [
     "statsmodels>=0.14",
     "scikit-learn>=1.4,<1.5",
     "matplotlib>=3.8",
-    "plotly>=5.20",
     "python-dotenv>=1.0",
     "pyyaml>=6.0",
     "tenacity>=8.2",
@@ -36,9 +35,6 @@ nlp = [
     "torch>=2.2,<2.3; platform_system == 'Darwin' and platform_machine == 'x86_64'",
     "torch>=2.2; platform_system != 'Darwin' or platform_machine != 'x86_64'",
     "numpy<2",
-]
-econometrics = [
-    "linearmodels>=6.0",
 ]
 dev = [
     "pytest>=8.0",
