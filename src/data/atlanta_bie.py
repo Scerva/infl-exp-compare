@@ -54,8 +54,8 @@ BROWSER_HEADERS = {
     )
 }
 
-BIE_PAGE = "https://www.atlantafed.org/research/inflationproject/bie"
-_XLSX_HREF_RE = re.compile(r'href="([^"]*/bie/data/bie\.xlsx[^"]*)"', re.IGNORECASE)
+BIE_PAGE = "https://www.atlantafed.org/research-and-data/surveys/business-inflation-expectations"
+_XLSX_HREF_RE = re.compile(r'href="([^"]*/bie-data\.xlsx[^"]*)"', re.IGNORECASE)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 VERIFIED_RELEASE_DATES_PATH = PROJECT_ROOT / "config" / "atlanta_bie_release_dates_verified.csv"
@@ -77,7 +77,7 @@ def discover_workbook_url(force_refresh: bool = False) -> str:
     )
     m = _XLSX_HREF_RE.search(resp.text())
     if not m:
-        raise FetchError(f"Could not find bie.xlsx link on {BIE_PAGE}.")
+        raise FetchError(f"Could not find bie-data.xlsx link on {BIE_PAGE}.")
     href = m.group(1).replace("&amp;", "&")
     return href if href.startswith("http") else "https://www.atlantafed.org" + href
 

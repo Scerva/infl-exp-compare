@@ -69,7 +69,7 @@ main > section:not(.home-hero) { border-top: 1px solid var(--line); padding: 40p
 .data-table th { text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .data-table.checks { max-width: 760px; }
 .data-table.checks th { padding: 8px 12px; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); }
-.data-table.checks td { white-space: normal; }
+.data-table.checks th, .data-table.checks td { white-space: normal; }
 .data-table small { display: block; font-size: 11px; font-weight: 300; color: var(--text3); }
 .data-table th button { font: 500 10px 'Inter', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); background: none; border: 0; padding: 8px 12px; cursor: pointer; }
 .data-table th button:hover { color: var(--text2); }
@@ -83,6 +83,8 @@ main > section:not(.home-hero) { border-top: 1px solid var(--line); padding: 40p
 
 .method-body p, .limits-list { color: var(--text2); line-height: 1.75; margin-bottom: 10px; max-width: 680px; }
 .method-body h3 { font-size: 14px; font-weight: 500; margin: 28px 0 10px; }
+.section-text a, .note a, .limits-list a { color: var(--accent); }
+.section-text a:hover, .note a:hover, .limits-list a:hover { text-decoration: underline; }
 .limits-list { margin-left: 20px; }
 .limits-list li { margin-bottom: 6px; }
 .site-footer { max-width: 1200px; margin: 0 auto; padding: 24px 32px 40px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: 11px; color: var(--text3); }

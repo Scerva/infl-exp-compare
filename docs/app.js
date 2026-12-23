@@ -26,8 +26,23 @@
   list("linked", [...D.measures].sort((a, b) => Math.abs(b.t) - Math.abs(a.t)).slice(0, 5)
     .map(m => ({ name: m.name, v: Math.abs(m.t), label: Math.abs(m.t).toFixed(2), sig: sig(m) })));
 
-  // Stress tests
   const pct = v => Math.round(100 * v) + "%";
+
+  // Pre-registered test
+  const tones = ["classifier", "dictionary"];
+  const cell = (isNew, tone, f) => f(D.holdout.find(h => h.new === isNew && h.tone === tone));
+  const size = isNew => D.holdout.find(h => h.new === isNew).n;
+  const effect = h => `${signed(h.effect, 2)}<small>p = ${pval(h.p)}</small>`;
+  $("holdout").innerHTML = [
+    ["New speeches", `${size(true)} speeches by Reserve Bank presidents`, t => cell(true, t, effect)],
+    ["Original documents", `${size(false)} documents, for comparison`, t => cell(false, t, effect)],
+    ["Agreement with human labels", `always answering “neutral” scores ${pct(D.accuracy.always_neutral)}`, t => pct(D.accuracy[t])],
+  ].map(([name, unit, f]) => `<tr><td>${name}<small>${unit}</small></td>${tones.map(t => `<td class="num">${f(t)}</td>`).join("")}</tr>`).join("");
+  const kept = D.rescored.survivors.map(s => `${s.display_name}, where a rise goes with ${s.coef < 0 ? "more dovish" : "more hawkish"} tone`);
+  $("rescored").textContent = `Rescoring the original documents with the language model drops SPF CPI 5Y to number ${D.rescored.rank} of ${total}. `
+    + (kept.length ? `The only link to survive correction is ${kept.join("; ")}. That is a lead for a future test, not a finding.` : "No link survives correction.");
+
+  // Stress tests
   const checks = [
     ["Allowing for few speakers", "wild cluster bootstrap p-value", s => pval(s.p_bootstrap)],
     ["Correcting for all measures tested", "Holm-adjusted p-value", s => pval(s.p_holm)],

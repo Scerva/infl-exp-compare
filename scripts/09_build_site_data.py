@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Stage 9: export the results shown on the landing page (docs/index.html).
 
-Reads the stage 5-8 outputs and writes docs/data.js. It is a script file rather
+Reads the stage 3b, 5-8 and 10 outputs and writes docs/data.js. It is a script file rather
 than JSON so the page also works when opened directly from disk.
 
 Usage: python scripts/09_build_site_data.py
@@ -60,9 +60,24 @@ def main() -> int:
     ffr = macro[macro["series_id"] == "FED_FUNDS_EFFECTIVE"].set_index("reference_date")["value"]
     ffr = ffr[ffr.index >= START].resample("MS").mean().dropna()
 
+    holdout = pd.read_csv(TABLES_DIR / "table11_holdout.csv")
+    holdout = holdout[(holdout["controls"] == "real-time") & ~holdout["sample"].str.startswith("Board")]
+    validation = pd.read_csv(TABLES_DIR / "table10_tone_validation.csv")
+    human = validation[validation["benchmark"].str.contains("human")].set_index("model")["accuracy"]
+    rescored = pd.read_csv(TABLES_DIR / "table12_reestimated.csv").sort_values("p_bootstrap").reset_index(drop=True)
+
     data = {
         "documents": len(docs),
         "stress": json.loads(stress.loc[["SPF_CPI5YR", "SPF_PCE5YR"]].to_json(orient="records")),
+        "holdout": [
+            {"new": r.sample.startswith("Reserve"), "tone": r.tone, "n": r.n_obs, "effect": r.effect_sd, "p": r.p_one_sided}
+            for r in holdout.itertuples()
+        ],
+        "accuracy": human.to_dict(),
+        "rescored": {
+            "rank": int(rescored.index[rescored["measure_id"] == "SPF_CPI5YR"][0]) + 1,
+            "survivors": rescored.loc[rescored["p_holm"] < 0.05, ["display_name", "coef", "p_holm"]].to_dict("records"),
+        },
         "measures": measures,
         "mentions": sorted(mentions, key=lambda m: -m["n"]),
         "stance": [[d.strftime("%Y-%m-%d"), round(v, 4)] for d, v in rolling.items()],

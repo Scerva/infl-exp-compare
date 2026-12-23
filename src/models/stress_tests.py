@@ -94,11 +94,15 @@ def cluster_t(y: np.ndarray, x: np.ndarray, w: np.ndarray, group: np.ndarray, q:
     return coef, t
 
 
-def wild_bootstrap_p(d: Design, draws: int = 4999, seed: int = 0) -> float:
-    """Wild cluster bootstrap p-value with the null imposed (Cameron, Gelbach & Miller 2008)."""
+def wild_bootstrap_p(d: Design, draws: int = 4999, seed: int = 0, one_sided: bool = False) -> float:
+    """Wild cluster bootstrap p-value with the null imposed (Cameron, Gelbach & Miller 2008).
+
+    ``one_sided`` tests against a positive coefficient.
+    """
     rng = np.random.default_rng(seed)
     q = _basis(d.w)
-    t = abs(cluster_t(d.y, d.x, d.w, d.group, q)[1][0])
+    size_of = np.asarray if one_sided else np.abs
+    t = size_of(cluster_t(d.y, d.x, d.w, d.group, q)[1][0])
     with np.errstate(all="ignore"):  # see _basis
         resid = d.y - q @ (q.T @ d.y)
     codes, groups = pd.factorize(d.group)
@@ -106,7 +110,7 @@ def wild_bootstrap_p(d: Design, draws: int = 4999, seed: int = 0) -> float:
     for size in [500] * (draws // 500) + [draws % 500]:
         if size:
             flips = rng.choice(WEBB_WEIGHTS, size=(len(groups), size))[codes]
-            exceed += (np.abs(cluster_t(resid[:, None] * flips, d.x, d.w, d.group, q)[1]) >= t).sum()
+            exceed += (size_of(cluster_t(resid[:, None] * flips, d.x, d.w, d.group, q)[1]) >= t).sum()
     return (1 + exceed) / (1 + draws)
 
 

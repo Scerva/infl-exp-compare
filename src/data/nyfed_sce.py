@@ -182,14 +182,16 @@ def get_sce_inflation_expectations(force_refresh: bool = False) -> pd.DataFrame:
     )
     wb = openpyxl.load_workbook(resp.raw_path, read_only=True, data_only=True)
 
-    if INFLATION_SHEET not in wb.sheetnames or FIVE_YEAR_SHEET not in wb.sheetnames:
+    if INFLATION_SHEET not in wb.sheetnames:
         raise FetchError(
-            f"Expected sheets {INFLATION_SHEET!r} and {FIVE_YEAR_SHEET!r} not found. "
+            f"Expected sheet {INFLATION_SHEET!r} not found. "
             f"Available sheets: {wb.sheetnames}. Workbook layout may have changed."
         )
 
     infl_df = _parse_sheet(wb[INFLATION_SHEET], INFLATION_SHEET_COLUMNS)
-    five_yr_df = _parse_sheet(wb[FIVE_YEAR_SHEET], FIVE_YEAR_SHEET_COLUMNS)
+    # The five-year columns had their own sheet until late 2026.
+    five_yr_sheet = FIVE_YEAR_SHEET if FIVE_YEAR_SHEET in wb.sheetnames else INFLATION_SHEET
+    five_yr_df = _parse_sheet(wb[five_yr_sheet], FIVE_YEAR_SHEET_COLUMNS)
 
     df = infl_df.merge(five_yr_df, on="reference_month_int", how="left")
     df["reference_month"] = pd.to_datetime(df["reference_month_int"].astype(str), format="%Y%m")

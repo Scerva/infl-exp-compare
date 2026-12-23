@@ -215,6 +215,16 @@ def write_research_summary(summary: pd.DataFrame, stress: pd.DataFrame | None = 
             f"- **Measures that beat the historical average out of sample (Clark-West p < 0.05):** {(stress['p_clark_west'] < 0.05).sum()}\n"
         )
 
+    holdout_path = TABLES_DIR / "table11_holdout.csv"
+    if holdout_path.exists():
+        test = pd.read_csv(holdout_path).query("registered_test").iloc[0]
+        supported = test["p_one_sided"] < 0.05 and test["coef"] > 0
+        lines.append("## Pre-registered holdout test (table11_holdout.csv)\n")
+        lines.append(
+            f"- **SPF CPI 5Y on {test['n_obs']} new speeches:** {'supported' if supported else 'NOT supported'} "
+            f"(coefficient {_fmt(test['coef'])}, one-sided p = {_fmt(test['p_one_sided'])}). See HOLDOUT_RESULTS.md.\n"
+        )
+
     lines.append("## Caveat on causality\n")
     lines.append(
         "Every result in this project is a predictive ASSOCIATION conditional on lagged information "

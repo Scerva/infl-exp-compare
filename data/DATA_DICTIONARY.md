@@ -54,6 +54,16 @@ calendar -- see each `src/data/*.py` module's docstring for the exact rule),
 and a `value` column (or named value columns for wide files like nyfed_sce).
 `series_id` distinguishes series within long-format files.
 
+## Holdout files (stage 10)
+
+`classifier_tone.parquet` (original documents), `holdout_presidents.parquet` and
+`holdout_board.parquet` have one row per document, with
+`monetary_policy_relevance` and two tone scores: `classifier` (mean P(hawkish) -
+P(dovish) over policy-relevant sentences) and `dictionary` (same as
+`stance_score`). `holdout_macro.parquet` and `holdout_macro_real_time.parquet`
+hold the macro controls as revised and as first published; `holdout_spf.parquet`
+holds the SPF CPI 5Y forecasts.
+
 ## model_panel.parquet
 
 One row per document (same base rows as documents_scored.parquet), widened

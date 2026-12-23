@@ -27,6 +27,11 @@ python scripts/05_run_descriptives.py            # ~10 sec
 python scripts/06_run_models.py                  # ~30 sec
 python scripts/07_run_robustness.py              # ~10 sec
 python scripts/07b_run_stress_tests.py           # ~1 min
+
+# Tone validation and the pre-registered holdout test (needs the [nlp] extra)
+python scripts/03b_validate_stance_models.py     # ~5 min (trains the classifier once)
+python scripts/10_run_holdout_test.py            # ~10 min (scores ~70,000 sentences once)
+
 python scripts/08_export_paper_outputs.py        # ~5 sec
 python scripts/09_build_site_data.py             # ~5 sec (data for the landing page)
 ```
@@ -66,10 +71,12 @@ config/sources.yaml          Single source-of-truth catalog: every series'
                               target anchor, and release-timing method.
 src/data/                    One adapter module per data source (fred.py,
                               nyfed_sce.py, philly_spf.py, livingston.py,
-                              atsix.py, atlanta_bie.py, fed_speeches.py, fomc.py).
+                              atsix.py, atlanta_bie.py, fed_speeches.py, fomc.py,
+                              bis_speeches.py, alfred.py (first-published data)).
 src/text/                    NLP pipeline: clean.py, sentence_split.py,
                               relevance.py, stance.py (dictionary), stance_nli.py,
-                              stance_finbert.py, dictionary_variants.py,
+                              stance_finbert.py, stance_classifier.py (RoBERTa),
+                              dictionary_variants.py,
                               expectation_mentions.py, annotation.py.
 src/features/                expectations.py (transforms), macro_controls.py,
                               align_information_set.py (the asof-merge core).
@@ -81,10 +88,10 @@ src/visualization/           style.py (shared palette/style), expectations.py,
                               stance.py.
 src/utils/                   cache.py, dates.py, logging.py, config.py,
                               xlsx_repair.py.
-scripts/                     01-09, run in order; see Quick start.
+scripts/                     01-10; see Quick start for the order.
 data/{raw,processed,annotation}/
 output/{tables,figures,regressions,diagnostics}/
-tests/                       181 tests (pytest -m "not network" for offline CI)
+tests/                       185 tests (pytest -m "not network" for offline CI)
 ```
 
 ## Data sources
@@ -104,6 +111,8 @@ Full catalog with provider/frequency/horizon/target-anchor metadata is in
 | Business | Year-ahead unit costs | Atlanta Fed BIE (**optional**, public chart data only) |
 | Communications | Board speeches (1996-present) | federalreserve.gov |
 | Communications | FOMC minutes + statements | federalreserve.gov |
+| Communications (holdout) | Reserve Bank presidents' speeches | BIS archive of central bankers' speeches |
+| Tone training and test labels | 2,480 human-labelled Fed sentences | Shah, Paturi & Chava (2023), "Trillion Dollar Words", CC BY-NC 4.0 |
 | Macro controls | CPI/PCE/UNRATE/payrolls/GDP/yields/FFR/oil/NFCI | FRED |
 
 **Deliberately excluded:** the Michigan 5-10yr long-run series has no lawful
@@ -147,13 +156,21 @@ in the 108 specifications:
 - `delta_stance` compares with the speaker's previous document of any kind,
   including those below the policy-relevance threshold.
 
+## Pre-registered holdout test
+
+The strongest original result (SPF CPI 5Y) was registered as a prediction in
+[PREREGISTRATION.md](PREREGISTRATION.md) and tested once on speeches by Reserve
+Bank presidents, using the classifier and economic data as first published.
+**It was not supported.** Full results, deviations and caveats are in
+[HOLDOUT_RESULTS.md](HOLDOUT_RESULTS.md).
+
 ## Known limitations
 
 - **Fed Board speech coverage.** federalreserve.gov's speech archive covers
   Board Governors reliably; it is *not* a comprehensive archive of the 12
   regional Reserve Bank presidents, who publish independently. This is a real
-  selection issue for any "the Fed's" communication claim. The architecture
-  (one adapter per source) supports adding bank-specific scrapers later.
+  selection issue for any "the Fed's" communication claim. Presidents' speeches
+  are used only in the holdout test, from the partial BIS archive.
 - **FOMC statement coverage before ~2000** is sparse by design, not a scraping
   gap -- the Committee did not issue a statement after every meeting until
   around 2000.
@@ -202,30 +219,31 @@ NLI (B) agree moderately (r=0.44); FinBERT (C) correlates weakly with both
 the same construct as monetary-policy stance (spec's explicit warning against
 conflating the two).
 
-## Human annotation validation
+## Tone validation
 
-`data/annotation/stance_annotation_sample.csv` is a 400-sentence sample
-stratified by decade x document-type x model-predicted-label (15% speaker cap),
-with blank `human_label`/`human_confidence` columns. After manual labeling, run:
+Checked on 496 published human-labelled Fed sentences, the phrase dictionary
+(Model A) scores a macro F1 of 0.24, barely above always answering "neutral"
+(0.22). A RoBERTa classifier trained on separate sentences from the same
+dataset scores 0.67. The original tables (1-9) still use the dictionary;
+tables 11 and 12 use the classifier.
+
+`data/annotation/stance_annotation_sample.csv` holds 400 of this project's own
+sentences, stratified by decade, document type and predicted label. Its
+`human_label` column is still blank. `stance_labels_claude.csv` holds labels
+assigned by Claude (an AI model) from the sentence text alone; they are a second
+opinion, not human validation. Once `human_label` is filled in:
 
 ```python
 import pandas as pd
 from src.text.annotation import score_annotations
-labeled = pd.read_csv("data/annotation/stance_annotation_sample.csv")
-report = score_annotations(labeled)  # accuracy, macro F1, confusion matrix, Spearman rho
+report = score_annotations(pd.read_csv("data/annotation/stance_annotation_sample.csv"))
 ```
-
-The spec's stated methodology is to choose the primary stance model by
-validation performance against these labels, not by convenience -- this
-pipeline currently reports Model A (dictionary) throughout because it is the
-one validated at full-corpus scale; re-running `score_annotations` after
-labeling is the documented next step to potentially revise that choice.
 
 ## Testing
 
 ```bash
 pytest                          # full suite, includes live network smoke tests
-pytest -m "not network"         # offline unit/synthetic-data tests only (181 tests, under a minute)
+pytest -m "not network"         # offline unit/synthetic-data tests only (185 tests, under a minute)
 ```
 
 Network tests hit real external services (FRED, federalreserve.gov, Philadelphia/
@@ -257,5 +275,6 @@ function. Section 24 of the original spec and the docstrings in
 Every script in `scripts/` is idempotent and cache-aware (`src/utils/cache.py`
 persists raw responses with sha256 + timestamp provenance under `data/raw/`,
 skipped on re-run unless `--force-refresh` is passed where supported). Deleting
-`data/` entirely and re-running `01` through `09` in order reproduces every
-table and figure in `output/` from scratch.
+`data/raw`, `data/processed` and `output/` and re-running the Quick start
+rebuilds every table and figure from current source data. `data/annotation/`
+holds hand-made files and cannot be regenerated.

@@ -14,6 +14,7 @@
     <a href="#top" class="site-logo"><b>infl</b><i>exp</i></a>
     <nav class="site-nav">
       <a class="nav-link" href="#findings">Findings</a>
+      <a class="nav-link" href="#test">New test</a>
       <a class="nav-link" href="#checks">Checks</a>
       <a class="nav-link" href="#stance">Fed tone</a>
       <a class="nav-link" href="#measures">All measures</a>
@@ -28,9 +29,9 @@
     <h1 class="home-hero-title"><b>infl</b><i>exp</i></h1>
     <p class="lede">Which measure of inflation expectations does the Federal Reserve respond to most? This project tests market prices, surveys and models against three decades of Fed speeches, minutes and statements.</p>
     <div class="hero-grid">
-      <div><h2>Closest link</h2><p>Professional forecasters' five-year outlook. When it rises above its past-year average, Fed language tends to turn more hawkish.</p></div>
+      <div><h2>Closest link</h2><p>In the original study, professional forecasters' five-year outlook. When it rose above its past-year average, Fed language tended to turn more hawkish.</p></div>
       <div><h2>Most cited</h2><p>Market breakevens. Officials name them far more than any survey, but they show no clear link to tone.</p></div>
-      <div><h2>How sure</h2><p>Not very. The link is modest, and it does not survive the strictest checks below.</p></div>
+      <div><h2>How sure</h2><p>Not sure at all. The link failed a test on new speeches with a more accurate tone score.</p></div>
     </div>
   </section>
 
@@ -56,8 +57,18 @@
     <p class="note">Change in stance score × 1,000 when a measure is one standard deviation above its past-year average. Right of zero is more hawkish, left is more dovish. Lines are 95% confidence intervals.</p>
   </section>
 
+  <section id="test">
+    <h2 class="section-label">Does the link hold on new speeches?</h2>
+    <p class="section-text">The five-year link was <a href="https://github.com/Scerva/infl-exp-compare/blob/main/PREREGISTRATION.md">registered as a prediction</a>, then tested once on speeches by regional Reserve Bank presidents that the original study never used. A language model trained on human-labelled Fed sentences scored the tone. The prediction was not supported.</p>
+    <div class="data-table-wrap"><table class="data-table checks">
+      <thead><tr><th>SPF CPI 5Y</th><th class="num">Language model</th><th class="num">Word list</th></tr></thead><tbody id="holdout"></tbody>
+    </table></div>
+    <p class="note">Effects are in standard deviations of the change in tone; the prediction was a positive effect with p below 0.05. The word list still finds the link, but it matches human labels no more often than always answering “neutral”. With this few speeches, the test had only about a 40% chance of detecting the original effect, so it does not prove there is no link. <a href="https://github.com/Scerva/infl-exp-compare/blob/main/HOLDOUT_RESULTS.md">Full results</a>.</p>
+    <p class="note" id="rescored"></p>
+  </section>
+
   <section id="checks">
-    <h2 class="section-label">Does the link hold up?</h2>
+    <h2 class="section-label">Stress tests of the original result</h2>
     <div class="data-table-wrap"><table class="data-table checks">
       <thead><tr><th>Check</th><th class="num">SPF CPI 5Y</th><th class="num">SPF PCE 5Y</th></tr></thead><tbody id="stress"></tbody>
     </table></div>
@@ -81,17 +92,17 @@
 
   <section id="method" class="method-body">
     <h2 class="section-label">Method</h2>
-    <p>Each document gets a hawkish-to-dovish score from a dictionary of policy language. A separate regression for each measure then asks whether its latest public reading is associated with the change in score since the same speaker's (or document type's) previous one, controlling for macro conditions and for speaker, document type and year.</p>
+    <p>Except in the new test, each document gets a hawkish-to-dovish score from a word list of policy language. A separate regression for each measure then asks whether its latest public reading is associated with the change in score since the same speaker's (or document type's) previous one, controlling for macro conditions and for speaker, document type and year. The new test uses economic data as first published; the rest uses today's revised figures.</p>
     <h3>Read these results with care</h3>
     <ul class="limits-list">
       <li>These are associations, not causal effects. Expectations and the Fed both react to the same economic news.</li>
       <li>Some data release dates are estimated because no official calendar exists.</li>
-      <li>Speeches cover the Board of Governors, not the regional Reserve Bank presidents.</li>
-      <li>The tone scores have not yet been validated against human labels.</li>
+      <li>The original speeches come only from the Board of Governors. Two people, William Dudley and John Williams, gave 65% of those in the new test.</li>
+      <li>The human labels come from <a href="https://huggingface.co/datasets/gtfintechlab/fomc_communication">published research</a>. Nobody has yet hand-labelled this project's own sentences.</li>
     </ul>
   </section>
 </main>
-<footer class="site-footer"><span>Sources: FRED, Federal Reserve Board, and the Philadelphia, New York, Cleveland and Atlanta Feds</span></footer>
+<footer class="site-footer"><span>Sources: FRED, Federal Reserve Board, the Philadelphia, New York, Cleveland and Atlanta Feds, the BIS, and Shah, Paturi &amp; Chava (2023)</span></footer>
 <div id="tip" role="status"></div>
 <script src="data.js"></script>
 <script src="app.js"></script>
