@@ -1,7 +1,7 @@
 # Data Dictionary
 
 Describes every processed dataset in `data/processed/` and the naming
-convention for the (very wide) model panel, rather than listing all 361
+convention for the (very wide) model panel, rather than listing all 388
 model-panel columns individually -- the convention is systematic and applies
 uniformly, see [Column naming convention](#column-naming-convention-model_panelparquet).
 
@@ -82,6 +82,8 @@ For each aligned series with prefix `{S}` (e.g. `T5YIE`, `SPF_CPI10`,
   that many periods at the series' native frequency.
 - `{S}_value_zscore` -- rolling z-score (trailing ~1 year of native-frequency
   observations); THE standardized regressor used in every regression table.
+- `{S}_value_zscore_5y` -- same, with a trailing ~5 year window (used by the
+  stress tests).
 - `{S}_value_change_zscore` -- z-score of the primary (shortest) change
   column; used as the "innovation/surprise" proxy in event studies and local
   projections.

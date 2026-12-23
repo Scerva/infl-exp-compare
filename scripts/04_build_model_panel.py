@@ -9,7 +9,7 @@ regressor in the final panel reflects information unavailable at the
 time of the communication (spec section 9).
 
 Also computes the speaker-relative stance features from spec section 8
-(delta_stance vs. the same speaker's previous monetary-policy-relevant
+(delta_stance vs. the same speaker's previous
 communication; stance vs. that speaker's trailing rolling mean), since a
 policymaker's own baseline hawkishness/dovishness is a confound for the
 absolute stance level.
@@ -225,8 +225,8 @@ def _build_macro_specs() -> list[SeriesAlignmentSpec]:
 
 
 def _add_speaker_relative_features(panel: pd.DataFrame) -> pd.DataFrame:
-    """spec section 8: delta_stance vs. same speaker's previous MP-relevant
-    communication, plus stance vs. that speaker's trailing rolling mean.
+    """spec section 8: delta_stance vs. same speaker's previous communication
+    (of any relevance; stage 7b tests the MP-relevant-only version), plus stance vs. that speaker's trailing rolling mean.
     FOMC-collective documents (speaker is null) are compared against the
     previous document of the SAME document_type instead.
     """

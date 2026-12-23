@@ -33,21 +33,16 @@ START = "2004-01-01"  # same window and smoothing as Figure 3b
 
 def main() -> int:
     uni = pd.read_csv(TABLES_DIR / "table4_univariate_models.csv")
-    rob = pd.read_csv(TABLES_DIR / "table8_robustness.csv")
-    newey_west = rob[rob["variant"] == "newey_west_se"].set_index("measure_id")["t"]
-    # Newey-West only changes standard errors, so its sign always matches.
-    rob = rob[~rob["variant"].isin(["baseline_full_sample", "newey_west_se"])]
-    same_sign = rob.groupby("measure_id")["same_sign_as_baseline"].agg(["sum", "count"])
+    stress = pd.read_csv(TABLES_DIR / "table9_stress_tests.csv").set_index("measure_id")
 
     measures = []
     for r in uni.itertuples():
-        checks = same_sign.loc[r.measure_id] if r.measure_id in same_sign.index else None
         measures.append({
             "id": r.measure_id, "name": r.display_name, "family": r.source_family,
             "horizon": r.horizon_bucket, "coef": r.coef, "se": r.se, "t": r.t,
-            "p": r.pvalue, "oos": r.oos_r2, "n": r.n_obs, "start": r.sample_start[:4],
-            "same": None if checks is None else int(checks["sum"]),
-            "checks": None if checks is None else int(checks["count"]),
+            "p": r.pvalue, "n": r.n_obs, "start": r.sample_start[:4],
+            "same": stress.loc[r.measure_id, "specs_same_sign"],
+            "pHolm": stress.loc[r.measure_id, "p_holm"],
         })
 
     counts = pd.read_parquet(PROCESSED_DIR / "expectation_mentions.parquet")["specific_measure"].value_counts()
@@ -67,7 +62,7 @@ def main() -> int:
 
     data = {
         "documents": len(docs),
-        "neweyWest": [newey_west["SPF_CPI5YR"], newey_west["SPF_PCE5YR"]],
+        "stress": json.loads(stress.loc[["SPF_CPI5YR", "SPF_PCE5YR"]].to_json(orient="records")),
         "measures": measures,
         "mentions": sorted(mentions, key=lambda m: -m["n"]),
         "stance": [[d.strftime("%Y-%m-%d"), round(v, 4)] for d, v in rolling.items()],

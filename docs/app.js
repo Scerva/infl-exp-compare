@@ -13,8 +13,7 @@
     nMeasures: total,
     documents: D.documents.toLocaleString("en-US"),
     nSig: `${D.measures.filter(sig).length} of ${total}`,
-    nOos: `${D.measures.filter(m => m.oos > 0).length} of ${total}`,
-    nw: D.neweyWest.map(t => t.toFixed(2)).join(" and "),
+    nHolm: `${D.measures.filter(m => m.pHolm < 0.05).length} of ${total}`,
   };
   document.querySelectorAll("[data-v]").forEach(e => { e.textContent = V[e.dataset.v]; });
 
@@ -26,6 +25,20 @@
   list("cited", D.mentions.map(m => ({ name: m.name, v: m.n, label: m.n })));
   list("linked", [...D.measures].sort((a, b) => Math.abs(b.t) - Math.abs(a.t)).slice(0, 5)
     .map(m => ({ name: m.name, v: Math.abs(m.t), label: Math.abs(m.t).toFixed(2), sig: sig(m) })));
+
+  // Stress tests
+  const pct = v => Math.round(100 * v) + "%";
+  const checks = [
+    ["Allowing for few speakers", "wild cluster bootstrap p-value", s => pval(s.p_bootstrap)],
+    ["Correcting for all measures tested", "Holm-adjusted p-value", s => pval(s.p_holm)],
+    ["Scrambling the timing", "p-value against time-shifted copies of the same series", s => pval(s.p_placebo)],
+    ["Changing the model", `share of ${D.stress[0].n_specs} variants that are significant`, s => pct(s.specs_significant)],
+    ["Dropping any one speaker or document type", "lowest t-statistic", s => s.weakest_t_drop_speaker.toFixed(2)],
+    ["Dropping any one year", "lowest t-statistic", s => s.weakest_t_drop_year.toFixed(2)],
+    ["Dropping any one phrase from the tone dictionary", "lowest t-statistic", s => s.weakest_t_drop_phrase.toFixed(2)],
+    ["Forecasting unseen documents", "p-value for beating a simple average", s => pval(s.p_clark_west)],
+  ];
+  $("stress").innerHTML = checks.map(([name, unit, f]) => `<tr><td>${name}<small>${unit}</small></td>${D.stress.map(s => `<td class="num">${f(s)}</td>`).join("")}</tr>`).join("");
 
   // Tooltip
   const tip = $("tip");
@@ -116,7 +129,7 @@
     ["Effect", m => m.coef, m => k(m.coef), "num"],
     ["t-stat", m => Math.abs(m.t), m => signed(m.t, 2), "num"],
     ["p-value", m => m.p, m => pval(m.p), "num"],
-    ["Same sign", m => m.checks ? m.same / m.checks : -1, m => m.checks ? `${m.same} of ${m.checks}` : "–", "num"],
+    ["Same sign", m => m.same, m => pct(m.same), "num"],
     ["Documents", m => m.n, m => m.n.toLocaleString("en-US"), "num"],
     ["Since", m => +m.start, m => m.start, "num"],
   ];

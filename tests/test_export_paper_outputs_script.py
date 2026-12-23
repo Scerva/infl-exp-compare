@@ -43,3 +43,18 @@ def test_write_research_summary_produces_nonempty_file(tmp_path, monkeypatch):
     text = out_file.read_text()
     assert "Measure X" in text
     assert "Explicit distinctions" in text
+
+
+def test_most_cited_names_every_measure_sharing_the_mentions(tmp_path, monkeypatch):
+    monkeypatch.setattr(stage8, "OUTPUT_DIR", tmp_path)
+    summary = pd.DataFrame(
+        {
+            "measure_id": ["A", "B", "C"], "display_name": ["5Y BE", "10Y BE", "Survey"],
+            "source_family": ["market", "market", "household"], "horizon_bucket": ["medium", "long", "near"],
+            "univariate_t": [1.0, 2.0, 0.5], "univariate_pvalue": [0.3, 0.04, 0.6],
+            "incremental_oos_r2": [0.0, 0.0, 0.0], "mention_share": [0.7, 0.7, 0.3], "event_response": [1.0, 1.0, 1.0],
+            "robustness_pass_rate": [1.0, 1.0, 0.5], "convergence_rank_score": [0.5, 0.6, 0.4],
+        }
+    )
+    stage8.write_research_summary(summary)
+    assert "**Most frequently mentioned:** 5Y BE / 10Y BE\n" in (tmp_path / "research_summary.md").read_text()

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>inflexp — Which inflation expectations does the Fed respond to?</title>
 <meta name="description" content="Comparing measures of U.S. inflation expectations with the tone of Federal Reserve communications.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 24 12 15l6 5L28 7' fill='none' stroke='%23c8330e' stroke-width='4'/></svg>">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,6 +14,7 @@
     <a href="#top" class="site-logo"><b>infl</b><i>exp</i></a>
     <nav class="site-nav">
       <a class="nav-link" href="#findings">Findings</a>
+      <a class="nav-link" href="#checks">Checks</a>
       <a class="nav-link" href="#stance">Fed tone</a>
       <a class="nav-link" href="#measures">All measures</a>
       <a class="nav-link" href="#method">Method</a>
@@ -27,17 +28,17 @@
     <h1 class="home-hero-title"><b>infl</b><i>exp</i></h1>
     <p class="lede">Which measure of inflation expectations does the Federal Reserve respond to most? This project tests market prices, surveys and models against three decades of Fed speeches, minutes and statements.</p>
     <div class="hero-grid">
-      <div><h2>Closest link</h2><p>Professional forecasters' five-year outlook. When it is higher, Fed language tends to turn more hawkish.</p></div>
+      <div><h2>Closest link</h2><p>Professional forecasters' five-year outlook. When it rises above its past-year average, Fed language tends to turn more hawkish.</p></div>
       <div><h2>Most cited</h2><p>Market breakevens. Officials name them far more than any survey, but they show no clear link to tone.</p></div>
-      <div><h2>How sure</h2><p>Not very. The link is modest and gives no reliable forecast of what the Fed will say next.</p></div>
+      <div><h2>How sure</h2><p>Not very. The link is modest, and it does not survive the strictest checks below.</p></div>
     </div>
   </section>
 
   <div class="stat-grid">
     <div class="stat-card"><div class="stat-label">Measures compared</div><div class="stat-value" data-v="nMeasures"></div></div>
     <div class="stat-card"><div class="stat-label">Fed documents</div><div class="stat-value" data-v="documents"></div></div>
-    <div class="stat-card"><div class="stat-label">Significant at 5%</div><div class="stat-value" data-v="nSig"></div></div>
-    <div class="stat-card"><div class="stat-label">Predictive out of sample</div><div class="stat-value" data-v="nOos"></div></div>
+    <div class="stat-card"><div class="stat-label">Significant on their own</div><div class="stat-value" data-v="nSig"></div></div>
+    <div class="stat-card"><div class="stat-label">After correcting for 22 tests</div><div class="stat-value" data-v="nHolm"></div></div>
   </div>
 
   <section id="findings">
@@ -50,9 +51,17 @@
   </section>
 
   <section>
-    <h2 class="section-label">Change in Fed tone when each measure is higher</h2>
+    <h2 class="section-label">Change in Fed tone when each measure rises</h2>
     <div class="chart" id="coef"></div>
-    <p class="note">Change in stance score × 1,000 when a measure is one standard deviation higher. Right of zero is more hawkish, left is more dovish. Lines are 95% confidence intervals.</p>
+    <p class="note">Change in stance score × 1,000 when a measure is one standard deviation above its past-year average. Right of zero is more hawkish, left is more dovish. Lines are 95% confidence intervals.</p>
+  </section>
+
+  <section id="checks">
+    <h2 class="section-label">Does the link hold up?</h2>
+    <div class="data-table-wrap"><table class="data-table checks">
+      <thead><tr><th>Check</th><th class="num">SPF CPI 5Y</th><th class="num">SPF PCE 5Y</th></tr></thead><tbody id="stress"></tbody>
+    </table></div>
+    <p class="note">The direction is steady, but the evidence is too weak to rule out chance. For p-values, below 0.05 is the usual bar; for t-statistics, above 1.96.</p>
   </section>
 
   <section id="stance">
@@ -67,7 +76,7 @@
     <div class="data-table-wrap"><table class="data-table">
       <thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody>
     </table></div>
-    <p class="note">“Same sign” counts how many alternative samples and specifications agree with the main result. A dash means not tested.</p>
+    <p class="note">“Same sign” is the share of the 108 model variants that agree with the main result on direction.</p>
   </section>
 
   <section id="method" class="method-body">
@@ -76,8 +85,6 @@
     <h3>Read these results with care</h3>
     <ul class="limits-list">
       <li>These are associations, not causal effects. Expectations and the Fed both react to the same economic news.</li>
-      <li>With this many measures, about one would look significant by chance alone. No correction is applied.</li>
-      <li>With Newey–West standard errors, neither SPF five-year measure is significant at 5% (t = <span data-v="nw"></span>).</li>
       <li>Some data release dates are estimated because no official calendar exists.</li>
       <li>Speeches cover the Board of Governors, not the regional Reserve Bank presidents.</li>
       <li>The tone scores have not yet been validated against human labels.</li>

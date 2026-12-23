@@ -52,7 +52,7 @@ def transform_series(
     Returns a new DataFrame (input sorted by date_col, deduplicated on
     date_col keeping the last observation) with these added columns,
     all prefixed with ``{value_col}_``:
-      level, change_<horizon>... , zscore, dev_from_trailing_mean,
+      level, change_<horizon>... , zscore, zscore_5y, dev_from_trailing_mean,
       pctile, change_zscore, and (if target_anchor given) dev_from_target.
     """
     cfg = FREQUENCY_CONFIG.get(frequency, FREQUENCY_CONFIG["monthly"])
@@ -74,6 +74,10 @@ def transform_series(
     roll_std = v.rolling(window, min_periods=min_periods).std()
     out[f"{value_col}_zscore"] = (v - roll_mean) / roll_std.replace(0, np.nan)
     out[f"{value_col}_dev_from_trailing_mean"] = v - roll_mean
+    # The baseline z-score only looks back one year (4 readings for quarterly
+    # surveys). A five-year version lets stage 7b test that choice.
+    long_roll = v.rolling(5 * window, min_periods=max(3, 5 * window // 2))
+    out[f"{value_col}_zscore_5y"] = (v - long_roll.mean()) / long_roll.std().replace(0, np.nan)
     out[f"{value_col}_pctile"] = _rolling_percentile(v, window, min_periods)
 
     if change_cols:

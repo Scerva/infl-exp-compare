@@ -7,7 +7,7 @@ Produces:
     schema (measure, family, horizon, N, univariate_beta, univariate_t,
     multivariate_beta, incremental_oos_r2, permutation_importance,
     mention_share, event_response, robustness_pass_rate).
-  output/tables/*.tex -- LaTeX exports of Tables 4, 7, 8.
+  output/tables/*.tex -- LaTeX exports of Tables 4, 7, 8, 9.
   output/research_summary.md -- the qualitative synthesis, built from
     the actual numbers in the tables above (not hand-waved), explicitly
     distinguishing "most frequently mentioned" from "most predictive"
@@ -62,7 +62,7 @@ def build_machine_readable_summary() -> pd.DataFrame:
 
 
 def export_latex_tables() -> None:
-    for name in ["table4_univariate_models", "table7_importance_ranking", "table8_robustness"]:
+    for name in ["table4_univariate_models", "table7_importance_ranking", "table8_robustness", "table9_stress_tests"]:
         csv_path = TABLES_DIR / f"{name}.csv"
         if not csv_path.exists():
             continue
@@ -83,7 +83,7 @@ def _fmt(x, digits=3) -> str:
     return f"{x:.{digits}f}"
 
 
-def write_research_summary(summary: pd.DataFrame) -> None:
+def write_research_summary(summary: pd.DataFrame, stress: pd.DataFrame | None = None) -> None:
     by_univariate_t = summary.reindex(summary["univariate_t"].abs().sort_values(ascending=False).index)
     by_incremental_r2 = summary.dropna(subset=["incremental_oos_r2"]).sort_values("incremental_oos_r2", ascending=False)
     by_mentions = summary.dropna(subset=["mention_share"]).sort_values("mention_share", ascending=False)
@@ -201,6 +201,20 @@ def write_research_summary(summary: pd.DataFrame) -> None:
         "than treating any one as definitive.\n"
     )
 
+    if stress is not None:
+        best = stress.loc[stress["p_bootstrap"].idxmin()]
+        lines.append("## Stress tests (table9_stress_tests.csv)\n")
+        lines.append(
+            f"- **Measures significant at 5% after Holm correction for {len(stress)} tests:** {(stress['p_holm'] < 0.05).sum()}\n"
+            f"- **Strongest single result:** {best['display_name']} (wild cluster bootstrap p = {_fmt(best['p_bootstrap'])}, "
+            f"Holm-adjusted p = {_fmt(best['p_holm'])})\n"
+            f"- **Placebo timing:** with every series shifted in time, the best measure looks at least this strong "
+            f"{best['p_placebo_family']:.0%} of the time\n"
+            f"- **Specification curve:** {best['specs_same_sign']:.0%} of {best['n_specs']} variants agree on its sign, "
+            f"{best['specs_significant']:.0%} are significant\n"
+            f"- **Measures that beat the historical average out of sample (Clark-West p < 0.05):** {(stress['p_clark_west'] < 0.05).sum()}\n"
+        )
+
     lines.append("## Caveat on causality\n")
     lines.append(
         "Every result in this project is a predictive ASSOCIATION conditional on lagged information "
@@ -219,7 +233,8 @@ def main() -> int:
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     summary = build_machine_readable_summary()
     export_latex_tables()
-    write_research_summary(summary)
+    stress_path = TABLES_DIR / "table9_stress_tests.csv"
+    write_research_summary(summary, pd.read_csv(stress_path) if stress_path.exists() else None)
     logger.info("Stage 8 completed successfully.")
     return 0
 

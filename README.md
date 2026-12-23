@@ -26,6 +26,7 @@ python scripts/04_build_model_panel.py           # ~10 sec
 python scripts/05_run_descriptives.py            # ~10 sec
 python scripts/06_run_models.py                  # ~30 sec
 python scripts/07_run_robustness.py              # ~10 sec
+python scripts/07b_run_stress_tests.py           # ~1 min
 python scripts/08_export_paper_outputs.py        # ~5 sec
 python scripts/09_build_site_data.py             # ~5 sec (data for the landing page)
 ```
@@ -68,13 +69,14 @@ src/data/                    One adapter module per data source (fred.py,
                               atsix.py, atlanta_bie.py, fed_speeches.py, fomc.py).
 src/text/                    NLP pipeline: clean.py, sentence_split.py,
                               relevance.py, stance.py (dictionary), stance_nli.py,
-                              stance_finbert.py, expectation_mentions.py,
-                              annotation.py.
+                              stance_finbert.py, dictionary_variants.py,
+                              expectation_mentions.py, annotation.py.
 src/features/                expectations.py (transforms), macro_controls.py,
                               align_information_set.py (the asof-merge core).
 src/models/                  registry.py, baseline.py, regularized.py,
                               hierarchical.py, event_study.py,
-                              local_projections.py, importance.py, robustness.py.
+                              local_projections.py, importance.py, robustness.py,
+                              stress_tests.py.
 src/visualization/           style.py (shared palette/style), expectations.py,
                               stance.py.
 src/utils/                   cache.py, dates.py, logging.py, config.py,
@@ -82,7 +84,7 @@ src/utils/                   cache.py, dates.py, logging.py, config.py,
 scripts/                     01-09, run in order; see Quick start.
 data/{raw,processed,annotation}/
 output/{tables,figures,regressions,diagnostics}/
-tests/                       173 tests (pytest -m "not network" for offline CI)
+tests/                       181 tests (pytest -m "not network" for offline CI)
 ```
 
 ## Data sources
@@ -125,6 +127,25 @@ Release dates are **exact** where an official calendar exists (SPF's
 several FRED series, macro-control publication lags) -- every reconstructed row
 carries a `release_date_estimated=True` flag; see each `src/data/*.py` module's
 docstring for the specific rule and its evidence.
+
+## Stress tests
+
+`scripts/07b_run_stress_tests.py` runs every measure through a wild cluster
+bootstrap, multiple-testing corrections, placebo timing, 108 alternative
+specifications, leave-one-speaker/year-out, altered phrase dictionaries and a
+Clark-West forecast test (`output/tables/table9*.csv`).
+
+**No measure survives the correction for testing 22 of them.** SPF CPI 5Y is
+the strongest single result, but treat it as suggestive.
+
+Two baseline choices matter when reading the coefficients, and both are varied
+in the 108 specifications:
+
+- Z-scores look back one year, which is only four readings for quarterly
+  surveys. A coefficient therefore reflects a move relative to the past year,
+  not a high or low level.
+- `delta_stance` compares with the speaker's previous document of any kind,
+  including those below the policy-relevance threshold.
 
 ## Known limitations
 
@@ -204,7 +225,7 @@ labeling is the documented next step to potentially revise that choice.
 
 ```bash
 pytest                          # full suite, includes live network smoke tests
-pytest -m "not network"         # offline unit/synthetic-data tests only (173 tests, under a minute)
+pytest -m "not network"         # offline unit/synthetic-data tests only (181 tests, under a minute)
 ```
 
 Network tests hit real external services (FRED, federalreserve.gov, Philadelphia/
